@@ -20,11 +20,16 @@ await writeFile(appGradlePath, updatedAppGradle);
 
 const variablesGradlePath = resolve("android", "variables.gradle");
 const variablesGradle = await readFile(variablesGradlePath, "utf8");
-if (!/compileSdkVersion\s*=\s*\d+/.test(variablesGradle) || !/targetSdkVersion\s*=\s*\d+/.test(variablesGradle)) {
-  throw new Error(`Could not find compileSdkVersion and targetSdkVersion in ${variablesGradlePath}.`);
+if (
+  !/compileSdkVersion\s*=\s*\d+/.test(variablesGradle)
+  || !/targetSdkVersion\s*=\s*\d+/.test(variablesGradle)
+  || !/androidxCoreVersion\s*=\s*'[^']+'/.test(variablesGradle)
+) {
+  throw new Error(`Could not find Android SDK and AndroidX Core versions in ${variablesGradlePath}.`);
 }
 const updatedVariablesGradle = variablesGradle
   .replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 36")
-  .replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36");
+  .replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36")
+  .replace(/androidxCoreVersion\s*=\s*'[^']+'/, "androidxCoreVersion = '1.18.0'");
 await writeFile(variablesGradlePath, updatedVariablesGradle);
 console.log(`Android version set to ${packageJson.version} (${versionCode}).`);

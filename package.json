@@ -1,6 +1,6 @@
 {
   "name": "mealy-locker-simulator",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Offline Mealy machine locker simulator for Android, Windows, and the web.",
   "author": "JRenMC",
   "private": true,
