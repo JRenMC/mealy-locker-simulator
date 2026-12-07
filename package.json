@@ -1,6 +1,8 @@
 {
-  "name": "03dd4ce6-3de5-4f6a-8cff-34ac25b53b06",
-  "version": "0.0.0",
+  "name": "mealy-locker-simulator",
+  "version": "1.0.0",
+  "description": "Offline Mealy machine locker simulator for Android, Windows, and the web.",
+  "author": "JRenMC",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,15 +10,58 @@
     "build": "vite build",
     "preview": "vite preview",
     "offline": "node scripts/offline-launcher.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run android:sync && cd android && gradlew.bat --no-daemon assembleDebug",
+    "desktop:build": "npm run build && electron-builder --win nsis portable --x64",
     "test": "vitest run",
     "lint": "eslint src tests",
     "format": "prettier --write src tests index.html vite.config.js",
     "test:e2e": "playwright test"
   },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.jrenmc.mealylocker.desktop",
+    "productName": "Mealy Locker",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Mealy-Locker-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Mealy-Locker-${version}-portable-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
   "devDependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.16.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
