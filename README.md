@@ -20,6 +20,14 @@ npm run test:e2e
 npx playwright install
 ```
 
+## Launch offline on Windows
+
+1. While online the first time, install Node.js and run `npm ci` in the project folder.
+2. Double-click `Start-Mealy-Locker-Offline.bat` to build from the local dependencies, start the local preview, and open the app in your default browser.
+3. Keep the launcher window open while using the app. Close it to stop the local server.
+
+The launcher does not need internet access after Node.js and the project dependencies are installed. To make a desktop shortcut, right-click `Start-Mealy-Locker-Offline.bat`, choose **Show more options → Create shortcut**, then move the shortcut to your desktop. If port 4178 is already in use, close the other app or set `MEALY_LOCKER_PORT` to another available port before launching.
+
 ## Deploy over HTTPS
 
 The PWA requires HTTPS for reliable installation and offline caching.
