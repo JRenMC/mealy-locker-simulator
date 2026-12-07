@@ -23,12 +23,15 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
       - run: npm ci
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
+      - run: node scripts/set-android-version.mjs
       - name: Build installable debug-signed APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
@@ -53,7 +56,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx electron-builder --win nsis portable --x64
+      - run: npx electron-builder --win nsis portable --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: windows-apps
