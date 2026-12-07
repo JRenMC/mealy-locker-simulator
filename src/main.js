@@ -19,6 +19,10 @@ let testPosition = 0;
 let testCaseResult = null;
 let testSnapshot = initialSnapshot();
 let demoRunning = false;
+let demoPaused = false;
+let demoPauseMessage = "";
+let demoPosition = 0;
+let demoTimer = null;
 
 function loadSnapshot() {
   try {
@@ -39,6 +43,11 @@ function persist() {
 }
 
 function resetMachine() {
+  if (demoTimer) clearTimeout(demoTimer);
+  demoRunning = false;
+  demoPaused = false;
+  demoPauseMessage = "";
+  demoPosition = 0;
   snapshot = initialSnapshot();
   persist();
   render();
@@ -117,6 +126,11 @@ function render() {
   document.querySelector("#app").innerHTML = shell(content);
   bindEvents();
   updateOfflineStatus();
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".live-panel .trace-table-wrap").forEach((container) => {
+      container.scrollTop = container.scrollHeight;
+    });
+  });
 }
 
 function simulatorView() {
@@ -131,9 +145,10 @@ function simulatorView() {
     <div class="sim-grid">
       <section class="panel simulator-panel ${alertClass}">
         <div class="section-heading"><div><span class="eyebrow">LIVE MACHINE</span><h1>Locker simulator</h1></div><div class="heading-actions"><button id="demo-flow" class="pill-button demo-button" ${demoRunning ? "disabled" : ""}>${demoRunning ? "Running demo..." : "▶ Run guided demo"}</button><button id="mute-toggle" class="icon-button" aria-label="${muted ? "Enable sound" : "Mute sound"}">${muted ? "🔇" : "🔊"}</button></div></div>
-        <div class="mode-guide">
+        <div class="mode-guide ${demoPaused ? "paused" : ""}">
           <span class="mode-step">${snapshot.state.includes("v") ? "1" : "2"}</span>
-          <div><strong>${snapshot.state.includes("q_err") ? "Recover with CLEAR" : snapshot.state.includes("q_v") ? "Create a 10-digit credential" : "Enter a credential to unlock"}</strong><small>${snapshot.state.includes("q_err") ? "The machine is holding the error state until CLEAR is pressed." : snapshot.state.includes("q_v") ? "Enter six ID digits and four PIN digits, then press ENTER." : "The saved credential stays in memory until a correct unlock."}</small></div>
+          <div><strong>${demoPaused ? demoPauseMessage : snapshot.state.includes("q_err") ? "Recover with CLEAR" : snapshot.state.includes("q_v") ? "Create a 10-digit credential" : "Enter a credential to unlock"}</strong><small>${demoPaused ? "Review the animation and trace, then continue the guided demo." : snapshot.state.includes("q_err") ? "The machine is holding the error state until CLEAR is pressed." : snapshot.state.includes("q_v") ? "Enter six ID digits and four PIN digits, then press ENTER." : "The saved credential stays in memory until a correct unlock."}</small></div>
+          ${demoPaused ? `<button id="demo-continue" class="pill-button continue-button">Continue demo</button>` : ""}
         </div>
         <div class="locker-stage">
           <div class="locker ${snapshot.locked ? "locked" : "open"}">
@@ -175,14 +190,14 @@ function simulatorView() {
 
       <aside class="panel live-panel">
         <div class="section-heading"><div><span class="eyebrow">TRACE</span><h2>Step log</h2></div><button id="copy-trace" class="pill-button">Copy</button></div>
-        ${traceView(8)}
+        ${traceView()}
       </aside>
     </div>
   `;
 }
 
 function traceView(limit = null) {
-  const rows = snapshot.trace.slice(limit ? -limit : 0).reverse();
+  const rows = limit ? snapshot.trace.slice(-limit) : snapshot.trace;
   if (!rows.length) return `<div class="empty-state">No steps yet. Press a keypad key to begin.</div>`;
   return `<div class="trace-table-wrap"><table class="trace-table"><thead><tr><th>Step</th><th>Before</th><th>Input</th><th>After</th><th>Output</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${row.step}</td><td><code>${row.before}</code></td><td><code>${row.input}</code></td><td><code>${row.after}</code></td><td>${row.outputs.map((x) => `<b class="chip">${x}</b>`).join("+")}</td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -283,6 +298,7 @@ function bindEvents() {
   document.querySelector("#show-toggle")?.addEventListener("click", () => { showDigits = !showDigits; render(); });
   document.querySelector("#mute-toggle")?.addEventListener("click", () => { muted = !muted; render(); });
   document.querySelector("#demo-flow")?.addEventListener("click", runGuidedDemo);
+  document.querySelector("#demo-continue")?.addEventListener("click", continueGuidedDemo);
   document.querySelectorAll("[data-key]").forEach((button) => button.addEventListener("click", () => sendKey(button.dataset.key)));
 
   document.querySelector("#copy-trace")?.addEventListener("click", async (event) => {
@@ -315,27 +331,66 @@ function bindEvents() {
   document.querySelector("#run-own")?.addEventListener("click", runOwnSequence);
 }
 
-async function runGuidedDemo() {
+const guidedDemoSteps = [
+  ...["1","2","3","4","5","6","7","8","9","0","ENTER"].map((key, index, keys) => ({
+    key,
+    pause: index === keys.length - 1 ? "Credential stored - locker locked" : null,
+  })),
+  ...["0","9","8","7","6","5","4","3","2","1","ENTER"].map((key, index, keys) => ({
+    key,
+    pause: index === keys.length - 1 ? "Wrong credential - error triggered" : null,
+  })),
+  { key: "CLEAR", pause: null },
+  ...["1","2","3","4","5","6","7","8","9","0","ENTER"].map((key, index, keys) => ({
+    key,
+    pause: index === keys.length - 1 ? "Credential matched - locker unlocked" : null,
+  })),
+];
+
+function runGuidedDemo() {
   if (demoRunning) return;
+  if (demoTimer) clearTimeout(demoTimer);
   demoRunning = true;
+  demoPaused = false;
+  demoPauseMessage = "";
+  demoPosition = 0;
   snapshot = initialSnapshot();
   persist();
   render();
-  const wait = () => new Promise((resolve) => setTimeout(resolve, 90));
-  const sequence = [
-    "1","2","3","4","5","6","7","8","9","0","ENTER",
-    "0","9","8","7","6","5","4","3","2","1","ENTER",
-    "CLEAR",
-    "1","2","3","4","5","6","7","8","9","0","ENTER",
-  ];
-  for (const key of sequence) {
-    snapshot = dispatch(snapshot, key);
-    persist();
+  demoTimer = setTimeout(playNextDemoStep, 1000);
+}
+
+function playNextDemoStep() {
+  if (!demoRunning || demoPaused) return;
+  if (demoPosition >= guidedDemoSteps.length) {
+    demoRunning = false;
+    demoPaused = false;
+    demoPauseMessage = "";
     render();
-    await wait();
+    return;
   }
-  demoRunning = false;
+
+  const step = guidedDemoSteps[demoPosition];
+  demoPosition += 1;
+  snapshot = dispatch(snapshot, step.key);
+  persist();
   render();
+
+  if (step.pause) {
+    demoPaused = true;
+    demoPauseMessage = step.pause;
+    render();
+    return;
+  }
+  demoTimer = setTimeout(playNextDemoStep, 1000);
+}
+
+function continueGuidedDemo() {
+  if (!demoRunning || !demoPaused) return;
+  demoPaused = false;
+  demoPauseMessage = "";
+  render();
+  demoTimer = setTimeout(playNextDemoStep, 1000);
 }
 
 function toggleTheme() {

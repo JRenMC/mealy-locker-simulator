@@ -89,6 +89,19 @@ code, .chip { font-family: Consolas, monospace; }
 .key.enter { background: var(--maroon); color: white; border-color: var(--maroon); font-size: 14px; }
 
 .trace-table-wrap, .table-wrap { overflow: auto; }
+.live-panel .trace-table-wrap {
+  max-height: 560px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.live-panel .trace-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--border);
+}
 .trace-table, .transition-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .trace-table th, .trace-table td, .transition-table th, .transition-table td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
 .transition-table td.highlight { background: color-mix(in srgb, var(--gold) 20%, transparent); outline: 2px solid var(--gold); }
@@ -157,6 +170,18 @@ code, .chip { font-family: Consolas, monospace; }
 }
 .mode-guide strong, .mode-guide small { display: block; }
 .mode-guide small { color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.mode-guide.paused {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+.mode-guide .continue-button {
+  margin-left: auto;
+  flex: 0 0 auto;
+  background: var(--maroon);
+  color: white;
+  border-color: var(--maroon);
+  font-weight: 900;
+}
 .mode-step {
   width: 34px;
   height: 34px;
