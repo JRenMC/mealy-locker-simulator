@@ -7,14 +7,24 @@ if (!match) throw new Error(`Expected a numeric semantic version, received "${pa
 
 const [, major, minor, patch] = match.map(Number);
 const versionCode = major * 1_000_000 + minor * 1_000 + patch;
-const gradlePath = resolve("android", "app", "build.gradle");
-const original = await readFile(gradlePath, "utf8");
-if (!/versionCode\s+\d+/.test(original) || !/versionName\s+"[^"]+"/.test(original)) {
-  throw new Error(`Could not find Android versionCode and versionName in ${gradlePath}.`);
+const appGradlePath = resolve("android", "app", "build.gradle");
+const appGradle = await readFile(appGradlePath, "utf8");
+if (!/versionCode\s+\d+/.test(appGradle) || !/versionName\s+"[^"]+"/.test(appGradle)) {
+  throw new Error(`Could not find Android versionCode and versionName in ${appGradlePath}.`);
 }
 
-const updated = original
+const updatedAppGradle = appGradle
   .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
   .replace(/versionName\s+"[^"]+"/, `versionName "${packageJson.version}"`);
-await writeFile(gradlePath, updated);
+await writeFile(appGradlePath, updatedAppGradle);
+
+const variablesGradlePath = resolve("android", "variables.gradle");
+const variablesGradle = await readFile(variablesGradlePath, "utf8");
+if (!/compileSdkVersion\s*=\s*\d+/.test(variablesGradle) || !/targetSdkVersion\s*=\s*\d+/.test(variablesGradle)) {
+  throw new Error(`Could not find compileSdkVersion and targetSdkVersion in ${variablesGradlePath}.`);
+}
+const updatedVariablesGradle = variablesGradle
+  .replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 36")
+  .replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36");
+await writeFile(variablesGradlePath, updatedVariablesGradle);
 console.log(`Android version set to ${packageJson.version} (${versionCode}).`);
