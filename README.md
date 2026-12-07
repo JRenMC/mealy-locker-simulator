@@ -1,6 +1,6 @@
 # Mealy Locker Simulator
 
-An offline PWA for COSC 302 that visualizes a finite-state Mealy machine for a dual-credential locker.
+An offline, installable PWA that visualizes a finite-state Mealy machine for a dual-credential locker.
 
 ## Prerequisites
 
@@ -20,9 +20,19 @@ npm run test:e2e
 npx playwright install
 ```
 
-## Deploy
+## Deploy over HTTPS
 
-Upload the generated `dist/` folder to Netlify, Vercel, or GitHub Pages. This project uses a hash router and relative Vite base paths.
+The PWA requires HTTPS for reliable installation and offline caching.
+
+### GitHub Pages
+
+1. Run `npm ci && npm run build`.
+2. In the repository, open **Settings → Pages**.
+3. Set **Source** to **GitHub Actions**.
+4. Add a workflow that uploads `dist/` with `actions/upload-pages-artifact` and deploys it with `actions/deploy-pages`.
+5. The deployed HTTPS URL is typically `https://JRenMC.github.io/mealy-locker-simulator/`.
+
+You can also deploy the generated `dist/` folder to Netlify or Vercel. Every provider should serve the app from an HTTPS URL.
 
 ## Install on mobile
 

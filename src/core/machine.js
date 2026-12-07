@@ -12,6 +12,7 @@ export function initialSnapshot() {
     trace: [],
     lastInput: null,
     lastBefore: null,
+    lastNext: null,
     lastOutput: [],
   };
 }
@@ -33,6 +34,7 @@ export function dispatch(snapshot, key) {
   registers.state = result.next;
   registers.lastInput = input;
   registers.lastBefore = before;
+  registers.lastNext = result.next;
   registers.lastOutput = [...result.outputs];
   registers.trace = [
     ...snapshot.trace,

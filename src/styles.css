@@ -141,6 +141,48 @@ code, .chip { font-family: Consolas, monospace; }
 .check-card p { margin: 0; color: var(--muted); }
 .offline-status { position: fixed; right: 14px; bottom: 12px; z-index: 30; border-radius: 99px; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 
+.heading-actions { display: flex; align-items: center; gap: 8px; }
+.demo-button { background: var(--gold-pale); color: #513a04; border-color: #dfc36d; font-weight: 800; }
+:root[data-theme="dark"] .demo-button { color: #f8df9c; background: #4b3a1a; border-color: #80652e; }
+.mode-guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.mode-guide strong, .mode-guide small { display: block; }
+.mode-guide small { color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.mode-step {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--maroon);
+  color: white;
+  font-weight: 900;
+}
+.app-header { backdrop-filter: blur(14px); }
+.panel { border-radius: 16px; }
+.brand-mark { box-shadow: 0 6px 16px rgba(101, 29, 50, .18); }
+.key { transition: transform .12s ease, background .12s ease, box-shadow .12s ease; }
+.key:hover { background: var(--surface-2); border-color: #c0b4a9; }
+.key.enter:hover { background: #792840; }
+.state-badge { box-shadow: 0 3px 10px rgba(32, 122, 69, .08); }
+.trace-table tbody tr:hover, .transition-table tbody tr:hover { background: var(--surface-2); }
+.pill-button, .icon-button, .reset-button { transition: border-color .15s ease, transform .15s ease, background .15s ease; }
+.pill-button:focus-visible, .icon-button:focus-visible, .reset-button:focus-visible,
+.key:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  outline-offset: 2px;
+}
+
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @keyframes lockDrop { 50% { transform: translateY(5px); } }
 
@@ -172,4 +214,7 @@ code, .chip { font-family: Consolas, monospace; }
   .test-layout { grid-template-columns: 1fr; }
   .test-list { grid-template-columns: repeat(2, 1fr); }
   .verification-grid { grid-template-columns: 1fr; }
+  .heading-actions { align-self: flex-start; }
+  .heading-actions .demo-button { max-width: 150px; line-height: 1.2; }
+  .mode-guide { align-items: flex-start; }
 }

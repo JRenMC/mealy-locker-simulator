@@ -18,6 +18,7 @@ let testRunning = null;
 let testPosition = 0;
 let testCaseResult = null;
 let testSnapshot = initialSnapshot();
+let demoRunning = false;
 
 function loadSnapshot() {
   try {
@@ -83,7 +84,7 @@ function shell(content) {
   return `
     <header class="app-header">
       <button class="brand" data-route="/" aria-label="Simulator home">
-        <span class="brand-mark">M</span><span><strong>Mealy Locker</strong><small>COSC 302 Simulator</small></span>
+        <span class="brand-mark">M</span><span><strong>Mealy Locker</strong><small>Finite-state simulator</small></span>
       </button>
       <nav class="top-nav" aria-label="Main navigation">
         ${navLink("/", "Simulator", current)}
@@ -129,7 +130,11 @@ function simulatorView() {
   return `
     <div class="sim-grid">
       <section class="panel simulator-panel ${alertClass}">
-        <div class="section-heading"><div><span class="eyebrow">LIVE MACHINE</span><h1>Locker simulator</h1></div><button id="mute-toggle" class="pill-button">${muted ? "🔇 Muted" : "🔊 Sound"}</button></div>
+        <div class="section-heading"><div><span class="eyebrow">LIVE MACHINE</span><h1>Locker simulator</h1></div><div class="heading-actions"><button id="demo-flow" class="pill-button demo-button" ${demoRunning ? "disabled" : ""}>${demoRunning ? "Running demo..." : "▶ Run guided demo"}</button><button id="mute-toggle" class="icon-button" aria-label="${muted ? "Enable sound" : "Mute sound"}">${muted ? "🔇" : "🔊"}</button></div></div>
+        <div class="mode-guide">
+          <span class="mode-step">${snapshot.state.includes("v") ? "1" : "2"}</span>
+          <div><strong>${snapshot.state.includes("q_err") ? "Recover with CLEAR" : snapshot.state.includes("q_v") ? "Create a 10-digit credential" : "Enter a credential to unlock"}</strong><small>${snapshot.state.includes("q_err") ? "The machine is holding the error state until CLEAR is pressed." : snapshot.state.includes("q_v") ? "Enter six ID digits and four PIN digits, then press ENTER." : "The saved credential stays in memory until a correct unlock."}</small></div>
+        </div>
         <div class="locker-stage">
           <div class="locker ${snapshot.locked ? "locked" : "open"}">
             <div class="locker-door"><div class="locker-window">${snapshot.locked ? "LOCKED" : "VACANT"}</div><div class="locker-lock">${snapshot.locked ? "●" : "○"}</div></div>
@@ -155,7 +160,7 @@ function simulatorView() {
         <div class="status-strip" aria-live="polite">
           <div><small>Current state</small><code>${snapshot.state}</code></div>
           <div><small>Last input</small><code>${snapshot.lastInput || "—"}</code></div>
-          <div><small>Next state</small><code>${snapshot.lastInput ? snapshot.state : "—"}</code></div>
+          <div><small>Next state</small><code>${snapshot.lastNext || "—"}</code></div>
           <div><small>Output</small><span>${snapshot.lastOutput.length ? snapshot.lastOutput.map((x) => `<b class="chip">${x}</b>`).join("") : "<b>—</b>"}</span></div>
         </div>
 
@@ -277,9 +282,18 @@ function bindEvents() {
   document.querySelector("#theme-toggle")?.addEventListener("click", toggleTheme);
   document.querySelector("#show-toggle")?.addEventListener("click", () => { showDigits = !showDigits; render(); });
   document.querySelector("#mute-toggle")?.addEventListener("click", () => { muted = !muted; render(); });
+  document.querySelector("#demo-flow")?.addEventListener("click", runGuidedDemo);
   document.querySelectorAll("[data-key]").forEach((button) => button.addEventListener("click", () => sendKey(button.dataset.key)));
 
-  document.querySelector("#copy-trace")?.addEventListener("click", () => navigator.clipboard?.writeText(traceText()));
+  document.querySelector("#copy-trace")?.addEventListener("click", async (event) => {
+    try {
+      await navigator.clipboard?.writeText(traceText());
+      event.currentTarget.textContent = "Copied";
+      setTimeout(() => { event.currentTarget.textContent = "Copy"; }, 1200);
+    } catch {
+      event.currentTarget.textContent = "Unavailable";
+    }
+  });
   document.querySelector("#expand-table")?.addEventListener("click", () => { expandedTable = !expandedTable; render(); });
   document.querySelector("#compact-diagram")?.addEventListener("click", () => { compactDiagram = !compactDiagram; render(); });
   document.querySelector("#download-svg")?.addEventListener("click", downloadSvg);
@@ -299,6 +313,29 @@ function bindEvents() {
   document.querySelector("#next-step")?.addEventListener("click", runTestNext);
   document.querySelector("#run-selected")?.addEventListener("click", runSelectedTest);
   document.querySelector("#run-own")?.addEventListener("click", runOwnSequence);
+}
+
+async function runGuidedDemo() {
+  if (demoRunning) return;
+  demoRunning = true;
+  snapshot = initialSnapshot();
+  persist();
+  render();
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 90));
+  const sequence = [
+    "1","2","3","4","5","6","7","8","9","0","ENTER",
+    "0","9","8","7","6","5","4","3","2","1","ENTER",
+    "CLEAR",
+    "1","2","3","4","5","6","7","8","9","0","ENTER",
+  ];
+  for (const key of sequence) {
+    snapshot = dispatch(snapshot, key);
+    persist();
+    render();
+    await wait();
+  }
+  demoRunning = false;
+  render();
 }
 
 function toggleTheme() {
