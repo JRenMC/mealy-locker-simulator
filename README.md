@@ -1,6 +1,6 @@
 # Mealy Locker Simulator
 
-An offline, installable PWA that visualizes a finite-state Mealy machine for a dual-credential locker.
+An offline, installable PWA that visualizes a finite-state Mealy machine for a dual-credential locker. Created as a requirement for Automata and Language Theory (COSC 032) final project.
 
 ## Prerequisites
 
